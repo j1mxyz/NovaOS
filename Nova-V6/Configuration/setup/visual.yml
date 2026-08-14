@@ -1,0 +1,39 @@
+---
+title: Visuals
+actions:
+  - !status: {status: 'Applying Visuals'}
+
+  # Invisible Shortcut icon
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons', value: '29', type: REG_SZ, data: 'C:\Windows\System32\blank.ico'}
+  
+  # Personalize
+  - !registryValue: {path: 'HKCU\Control Panel\Colors', value: 'InfoWindow', type: REG_SZ, data: '246 253 255'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'EnableTransparency', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'EnabledBlurBehind', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'SystemUsesLightTheme', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Themes\Personalize', value: 'AppsUseLightTheme', type: REG_DWORD, data: '0'}
+
+  # Explorer Namespace (remove gallery/home entries)
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}', operation: delete}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}', operation: delete}
+
+  # Explorer Advanced
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'LaunchTo', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarBadges', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarFlashing', type: REG_DWORD, data: '0'}
+
+  # Remove legacy ShortSchedPolicy desktop menu if present
+  - !registryKey: {path: 'HKCR\DesktopBackground\Shell\ShortSchedPolicy', operation: delete}
+
+  - !registryValue: {path: 'HKCR\*\shell\forcerunasinvoker', value: '', type: REG_SZ, data: 'Run without admin rights (UAC)'}
+  - !registryValue: {path: 'HKCR\*\shell\forcerunasinvoker\command', value: '', type: REG_SZ, data: 'cmd /min /C "set __COMPAT_LAYER=RUNASINVOKER && start "" "%1""'}
+
+  # NVIDIA Container toggle (desktop right-click)
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer', value: 'MUIVerb', type: REG_SZ, data: 'NVIDIA Container', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer', value: 'Icon', type: REG_SZ, data: 'nvcpl.dll', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer', value: 'Position', type: REG_SZ, data: 'Bottom', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer', value: 'SubCommands', type: REG_SZ, data: '', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer\Shell\EnableNvContainer', value: 'MUIVerb', type: REG_SZ, data: 'Enable Container', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer\Shell\EnableNvContainer\command', value: '', type: REG_EXPAND_SZ, data: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ProgramFiles%\Nova\NvidiaContainerToggle.ps1" -Action Enable', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer\Shell\DisableNvContainer', value: 'MUIVerb', type: REG_SZ, data: 'Disable Container', option: 'nvidia-container-toggle'}
+  - !registryValue: {path: 'HKCR\DesktopBackground\Shell\NvidiaContainer\Shell\DisableNvContainer\command', value: '', type: REG_EXPAND_SZ, data: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%ProgramFiles%\Nova\NvidiaContainerToggle.ps1" -Action Disable', option: 'nvidia-container-toggle'}

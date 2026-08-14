@@ -1,0 +1,64 @@
+---
+title: NovaOS
+actions:
+  - !status: {status: 'Starting Playbook Setup'}
+  - !cmd: {exeDir: true, command: 'xcopy "Windows" "%windir%" /E /I /Y'}
+  - !powerShell:
+      command: '.\Install-NovaApps.ps1'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      handleExitCodes: {'!0': halt}
+  - !powerShell:
+      command: 'Copy-Item -LiteralPath ''.\NovaToolbox.lnk'' -Destination (Join-Path ([Environment]::GetFolderPath(''Desktop'')) ''NovaToolbox.lnk'') -Force'
+      exeDir: true
+      runas: currentUser
+      wait: true
+
+  - !status: {status: 'Disabling sleep during installation'}
+  - !powerShell:
+      command: >-
+        powercfg /x monitor-timeout-ac 0;
+        powercfg /x monitor-timeout-dc 0;
+        powercfg /x standby-timeout-ac 0;
+        powercfg /x standby-timeout-dc 0;
+        powercfg /x disk-timeout-ac 0;
+        powercfg /x disk-timeout-dc 0;
+        powercfg /x hibernate-timeout-ac 0;
+        powercfg /x hibernate-timeout-dc 0;
+
+  - !powerShell: {command: '$env:PATH="$([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory());$env:PATH";foreach($a in [AppDomain]::CurrentDomain.GetAssemblies()){if($a.Location){[void](ngen install $a.Location /nologo 2>&1);[IO.Path]::GetFileName($a.Location)}}'}
+
+  - !task: {path: 'setup\uac.yml'}
+  - !task: {path: 'setup\powershell.yml'}
+  - !task: {path: 'setup\wallpaper.yml'}
+  - !task: {path: 'setup\visual.yml'}
+  - !task: {path: 'software\software.yml'}
+  - !task: {path: 'debloat\defender.yml'}
+  - !task: {path: 'debloat\appx.yml'}
+  - !task: {path: 'debloat\services.yml'}
+  - !task: {path: 'debloat\features.yml'}
+  - !task: {path: 'debloat\tasks.yml'}
+  - !task: {path: 'debloat\onedrive.yml'}
+  - !task: {path: 'debloat\edge.yml'}
+  - !task: {path: 'debloat\notifications.yml'}
+  - !task: {path: 'debloat\account-notifications.yml'}
+  - !task: {path: 'debloat\gamebar.yml'}
+  - !task: {path: 'debloat\gamemode.yml'}
+  - !task: {path: 'debloat\gamedvr.yml'}
+  - !task: {path: 'debloat\firewall.yml'}
+  - !task: {path: 'debloat\settingssync.yml'}
+  - !task: {path: 'debloat\winupdate.yml'}
+  - !task: {path: 'debloat\permissions.yml'}
+  - !task: {path: 'tweaks\tweaks.yml'}
+  - !task: {path: 'tweaks\privacy.yml'}
+  - !task: {path: 'tweaks\mouse.yml'}
+  - !task: {path: 'setup\bcdedit.yml'}
+  - !task: {path: 'setup\notepad.yml'}
+  - !task: {path: 'setup\search.yml'}
+  - !task: {path: 'setup\ntfs.yml'}
+  - !task: {path: 'setup\hardware.yml'}
+  - !task: {path: 'setup\branding.yml'}
+  - !task: {path: 'misc\misc.yml'}
+  - !task: {path: 'network\network.yml'}
+  - !task: {path: 'cleanup\cleanup.yml'}

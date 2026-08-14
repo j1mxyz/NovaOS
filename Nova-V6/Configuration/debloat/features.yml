@@ -1,0 +1,33 @@
+---
+title: Features
+actions:
+  - !status: {status: 'Configuring Features'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Enable-Feature /FeatureName:"DirectPlay" /NoRestart /All'}
+  - !powerShell:
+      command: |
+        $capabilityPatterns = @('App.StepsRecorder*', 'Media.WindowsMediaPlayer*')
+        $capabilities = @(Get-WindowsCapability -Online -ErrorAction SilentlyContinue)
+        foreach ($pattern in $capabilityPatterns) {
+          foreach ($capability in @($capabilities | Where-Object { $_.Name -like $pattern -and $_.State -ne 'NotPresent' })) {
+            Remove-WindowsCapability -Online -Name $capability.Name -NoRestart -ErrorAction Stop | Out-Null
+          }
+        }
+
+        foreach ($featureName in @('WindowsMediaPlayer', 'MediaPlayback')) {
+          $feature = Get-WindowsOptionalFeature -Online -FeatureName $featureName -ErrorAction SilentlyContinue
+          if ($null -ne $feature -and $feature.State -notin @('Disabled', 'DisabledWithPayloadRemoved')) {
+            Disable-WindowsOptionalFeature -Online -FeatureName $featureName -NoRestart -ErrorAction Stop | Out-Null
+          }
+        }
+      runas: currentUserElevated
+      wait: true
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"MSRDC-Infrastructure" /NoRestart'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"Workfolders-client" /NoRestart'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"WCF-Services45" /NoRestart'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"WCF-TCP-PortSharing45" /NoRestart'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"Printing-PrintToPDFServices-Features" /NoRestart', option: 'disable-print'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"Printing-Foundation-Features" /NoRestart', option: 'disable-print'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:"Printing-Foundation-InternetPrinting-Client" /NoRestart', option: 'disable-print'}
+  - !run: {exe: 'DISM.exe', args: '/Online /Set-ReservedStorageState /State:Disabled'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy', value: 'VerifiedAndReputablePolicyState', type: REG_DWORD, data: '0'}
+  - !cmd: {command: 'echo.| CiTool.exe -r >nul 2>&1', wait: true}

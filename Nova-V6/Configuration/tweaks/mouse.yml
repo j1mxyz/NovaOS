@@ -1,0 +1,26 @@
+title: Mouse Tweaks
+actions:
+  - !status: {status: 'Applying Mouse Tweaks'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'SmoothMouseXCurve', operation: set, type: REG_BINARY, data: '000000000000000000a0000000000000004001000000000000800200000000000000050000000000'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'SmoothMouseYCurve', operation: set, type: REG_BINARY, data: '000000000000000066a6020000000000cd4c050000000000a0990a00000000003833150000000000'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSpeed', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold1', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseThreshold2', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseSensitivity', type: REG_SZ, data: '10'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseHoverTime', type: REG_SZ, data: '100'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseHoverHeight', type: REG_SZ, data: '4'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseHoverWidth', type: REG_SZ, data: '4'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseTrails', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseDelay', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'MouseAccel', type: REG_SZ, data: '0'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'DoubleClickSpeed', type: REG_SZ, data: '200'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'DoubleClickHeight', type: REG_SZ, data: '4'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'DoubleClickWidth', type: REG_SZ, data: '4'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'Beep', type: REG_SZ, data: 'No'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'ExtendedSounds', type: REG_SZ, data: 'No'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'RawMouseThrottleEnabled', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Control Panel\Mouse', value: 'RawMouseThrottleDuration', type: REG_DWORD, data: '20'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\mouhid\Parameters', value: 'TreatAbsolutePointerAsAbsolute', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\mouhid\Parameters', value: 'TreatAbsoluteAsRelative', type: REG_DWORD, data: '0'}
+  - !powerShell: {command: 'Get-ChildItem -Path ''Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum'' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ''*\Device Parameters'' } | ForEach-Object { New-ItemProperty -Path $_.PSPath -Name ''AllowIdleIrpInD3'' -PropertyType DWord -Value 0 -Force | Out-Null; New-ItemProperty -Path $_.PSPath -Name ''SelectiveSuspendEnabled'' -PropertyType DWord -Value 0 -Force | Out-Null; New-ItemProperty -Path $_.PSPath -Name ''D3ColdSupported'' -PropertyType DWord -Value 0 -Force | Out-Null }', wait: true}
+  - !powerShell: {command: 'Get-ChildItem -Path ''Registry::HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum'' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ''*\Device Parameters\WDF'' } | ForEach-Object { New-ItemProperty -Path $_.PSPath -Name ''IdleInWorkingState'' -PropertyType DWord -Value 0 -Force | Out-Null }', wait: true}

@@ -1,0 +1,5 @@
+---
+title: Account Notifications
+builds: [ '>=26100' ]
+actions:
+  - !registryValue: {path: 'HKCU\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\AccountNotifications', value: 'DisableAccountNotifications', type: REG_DWORD, data: '1'}

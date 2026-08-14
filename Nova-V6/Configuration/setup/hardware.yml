@@ -1,0 +1,10 @@
+---
+title: Hardware-aware configuration
+actions:
+  - !status: {status: 'Applying Hardware-aware Configuration'}
+  - !powerShell:
+      command: '.\Apply-HardwareAwareTweaks.ps1'
+      exeDir: true
+      runas: trustedInstaller
+      wait: true
+      handleExitCodes: {1: log, 10: log}

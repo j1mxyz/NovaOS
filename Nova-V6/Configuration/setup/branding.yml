@@ -1,0 +1,18 @@
+---
+title: Branding
+actions:
+- !status: { status: 'Configuring Branding' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'EditionSubVersion', type: REG_SZ, data: 'Nova' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOrganization', type: REG_SZ, data: 'Nova' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOwner', type: REG_SZ, data: 'Nova' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'DisplayVersion', type: REG_SZ, data: 'NovaOS 6.2' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'Nova' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Model', type: REG_SZ, data: 'NovaOS' }
+- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://discord.gg/Kh4CamyXUd' }
+- !powerShell:
+    command: 'New-Item -Path ''HKCU:\Software\Nova Toolbox'' -Force | Out-Null'
+    runas: currentUser
+    wait: true
+- !run: { exe: 'bcdedit', args: '/set {current} description "NovaOS"' }
+- !run: { exe: 'label', args: '%systemdrive% NovaOS' }
+- !powerShell: { command: "if ((Get-CimInstance Win32_ComputerSystem).Name -ne 'NovaOS-PC') { Rename-Computer -NewName 'NovaOS-PC' -Force }", runas: currentUserElevated, wait: true }

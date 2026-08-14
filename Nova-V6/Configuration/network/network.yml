@@ -1,0 +1,68 @@
+---
+title: Network
+actions:
+  - !status: {status: 'Configuring Network'}
+
+  - !status: {status: 'Resetting network stack'}
+  - !cmd: {command: 'netsh int ip reset >nul 2>&1 & exit /b 0', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'netsh interface ipv4 reset >nul 2>&1 & exit /b 0', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'netsh interface ipv6 reset >nul 2>&1 & exit /b 0', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'netsh interface tcp reset >nul 2>&1', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'netsh winsock reset >nul 2>&1', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Refreshing network devices'}
+  - !cmd: {command: 'pnputil /scan-devices >nul 2>&1', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Restoring Wi-Fi support'}
+  - !powerShell:
+      command: '.\Restore-WiFiSupport.ps1'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      option: 'wifi-support'
+      handleExitCodes: {10: log}
+
+  - !status: {status: 'Applying NIC presets'}
+  - !powerShell: {command: '.\Apply-NetworkPresets.ps1', exeDir: true, runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Disabling legacy NetBIOS services'}
+  - !service: {name: 'NetBT', operation: change, startup: 4, device: true}
+  - !service: {name: 'NetBIOS', operation: change, startup: 4}
+  - !powerShell: {command: 'Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces" -ErrorAction SilentlyContinue | ForEach-Object { try { Set-ItemProperty -Path $_.PSPath -Name "NetbiosOptions" -Value 2 -Type DWord -Force -ErrorAction SilentlyContinue } catch {} }', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Disabling LLTD discovery policies'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'EnableLLTDIO', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'AllowLLTDIOOnDomain', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'AllowLLTDIOOnPublicNet', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'ProhibitLLTDIOOnPrivateNet', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'EnableRspndr', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'AllowRspndrOnDomain', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'AllowRspndrOnPublicNet', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD', value: 'ProhibitRspndrOnPrivateNet', type: REG_DWORD, data: '0'}
+
+  - !status: {status: 'Disabling LMHOSTS and NetBIOS policies'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', value: 'EnableLMHOSTS', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', value: 'EnableMulticast', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient', value: 'EnableNetbios', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa', value: 'NoLMHash', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa', value: 'RestrictAnonymousSAM', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa', value: 'RestrictAnonymous', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters', value: 'RestrictNullSessAccess', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WinRM\Client', value: 'AllowBasic', type: REG_DWORD, data: '0'}
+
+  - !status: {status: 'Disabling Network Discovery firewall rules'}
+  - !powerShell:
+      command: |
+        $rules = @(Get-NetFirewallRule -DisplayGroup 'Network Discovery' -ErrorAction SilentlyContinue)
+        if ($rules.Count -eq 0) {
+          Write-Output 'Network Discovery firewall rules are not present; skipping.'
+          exit 0
+        }
+        $rules | Set-NetFirewallRule -Enabled False -Profile Any -ErrorAction Stop
+        Write-Output ('Disabled {0} Network Discovery firewall rules.' -f $rules.Count)
+      runas: currentUserElevated
+      wait: true
+
+  - !status: {status: 'Disabling SMBv1'}
+  - !registryValue: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters', value: 'SMB1', type: REG_DWORD, data: '0'}
+  - !powerShell: {command: 'Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force -ErrorAction SilentlyContinue; Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart -ErrorAction SilentlyContinue | Out-Null', runas: currentUserElevated, wait: true}

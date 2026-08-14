@@ -1,0 +1,11 @@
+---
+title: bcdedit
+actions:
+  - !status: {status: 'Configuring bcdedit'}
+  - !run: {exe: 'bcdedit', args: '/set {current} disableelamdrivers yes'}
+  - !run: {exe: 'bcdedit', args: '/set {current} isolatedcontext No'}
+  - !run: {exe: 'bcdedit', args: '/set {current} nx optin'}
+  - !run: {exe: 'bcdedit', args: '/set bootmenupolicy Legacy'}
+  - !run: {exe: 'bcdedit', args: '/set disabledynamictick yes'}
+  - !run: {exe: 'bcdedit', args: '/set {current} recoveryenabled no'}
+  - !run: {exe: 'bcdedit', args: '/set {current} integrityservices disable'}

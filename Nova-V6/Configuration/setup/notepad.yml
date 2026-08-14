@@ -1,0 +1,60 @@
+---
+title: Notepad
+actions:
+  - !status: {status: 'Replacing Notepad with Notepad++'}
+  - !powerShell:
+      command: 'if (-not (Test-Path -LiteralPath ''C:\Program Files\Notepad++\notepad++.exe'')) { throw ''Notepad++ is required before applying the Notepad redirect.'' }'
+      wait: true
+      handleExitCodes: {'!0': halt}
+  - !registryKey: {path: 'HKCR\*\OpenWithList\notepad.exe', operation: 'delete'}
+  - !registryKey: {path: 'HKCR\*\OpenWithList\notepad++.exe', operation: 'add'}
+  - !registryKey: {path: 'HKCR\*\shell\ANotepad++', operation: 'delete'}
+  - !registryKey: {path: 'HKCR\*\shell\ANotepad++64', operation: 'delete'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt\UserChoice', operation: 'delete', scope: allUsers}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Windows\Roaming\OpenWith\FileExts\.txt\UserChoice', operation: 'delete', scope: allUsers}
+  - !registryValue: {path: 'HKCR\.txt', value: '', type: REG_SZ, data: 'Notepad++.txt'}
+  - !registryValue: {path: 'HKCR\.txt', value: 'Content Type', type: REG_SZ, data: 'text/plain'}
+  - !registryValue: {path: 'HKCR\.txt', value: 'PerceivedType', type: REG_SZ, data: 'text'}
+  - !registryValue: {path: 'HKCR\.txt\PersistentHandler', value: '', type: REG_SZ, data: '{5e941d80-bf96-11cd-b579-08002b30bfeb}'}
+  - !registryValue: {path: 'HKCR\.txt\ShellNew', value: 'ItemName', type: REG_EXPAND_SZ, data: '@%SystemRoot%\System32\notepad.exe,-470'}
+  - !registryValue: {path: 'HKCR\.txt\ShellNew', value: 'NullFile', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKCR\.inf', value: '', type: REG_SZ, data: 'inffile'}
+  - !registryValue: {path: 'HKCR\.ini', value: '', type: REG_SZ, data: 'inifile'}
+  - !registryValue: {path: 'HKCR\.log', value: '', type: REG_SZ, data: 'Notepad++.txt'}
+  - !registryValue: {path: 'HKCR\.scp', value: '', type: REG_SZ, data: 'Notepad++.txt'}
+  - !registryValue: {path: 'HKCR\.wtx', value: '', type: REG_SZ, data: 'Notepad++.txt'}
+  - !registryValue: {path: 'HKCR\Applications\notepad.exe', value: 'NoOpenWith', type: REG_SZ, data: ''}
+  - !registryValue: {path: 'HKCR\Applications\notepad.exe\DefaultIcon', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\System32\imageres.dll,-102'}
+  - !registryValue: {path: 'HKCR\Applications\notepad.exe\shell\edit\command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\Applications\notepad.exe\shell\open\command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\Applications\notepad++.exe', value: 'FriendlyAppName', type: REG_SZ, data: 'Notepad++'}
+  - !registryValue: {path: 'HKCR\Applications\notepad++.exe\DefaultIcon', value: '', type: REG_SZ, data: 'C:\Program Files\Notepad++\notepad++.exe,0'}
+  - !registryValue: {path: 'HKCR\Applications\notepad++.exe\shell\open\command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\inffile', value: '', type: REG_SZ, data: 'Setup Information'}
+  - !registryValue: {path: 'HKCR\inffile', value: 'FriendlyTypeName', type: REG_EXPAND_SZ, data: '@%SystemRoot%\System32\setupapi.dll,-2000'}
+  - !registryValue: {path: 'HKCR\inffile\DefaultIcon', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\System32\imageres.dll,-69'}
+  - !registryValue: {path: 'HKCR\inffile\Shell\Open\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\inifile', value: '', type: REG_SZ, data: 'Configuration Settings'}
+  - !registryValue: {path: 'HKCR\inifile', value: 'EditFlags', type: REG_DWORD, data: '2097152'}
+  - !registryValue: {path: 'HKCR\inifile', value: 'FriendlyTypeName', type: REG_EXPAND_SZ, data: '@%SystemRoot%\System32\shell32.dll,-10151'}
+  - !registryValue: {path: 'HKCR\inifile\DefaultIcon', value: '', type: REG_EXPAND_SZ, data: '%SystemRoot%\System32\imageres.dll,-69'}
+  - !registryValue: {path: 'HKCR\inifile\Shell\Edit\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\inifile\Shell\Open\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\Notepad++.txt', value: '', type: REG_SZ, data: 'Text Document'}
+  - !registryValue: {path: 'HKCR\Notepad++.txt', value: 'EditFlags', type: REG_DWORD, data: '2162688'}
+  - !registryValue: {path: 'HKCR\Notepad++.txt\DefaultIcon', value: '', type: REG_SZ, data: 'C:\Program Files\Notepad++\notepad++.exe,0'}
+  - !registryValue: {path: 'HKCR\Notepad++.txt\Shell\Edit\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\Notepad++.txt\Shell\Open\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\txtfilelegacy\Shell\Edit\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\txtfilelegacy\Shell\Open\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCR\SystemFileAssociations\text\shell\edit\command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"'}
+  - !registryValue: {path: 'HKCU\Software\Classes\.txt', value: '', type: REG_SZ, data: 'Notepad++.txt', scope: allUsers}
+  - !registryValue: {path: 'HKCU\Software\Classes\Notepad++.txt', value: '', type: REG_SZ, data: 'Text Document', scope: allUsers}
+  - !registryValue: {path: 'HKCU\Software\Classes\Notepad++.txt\DefaultIcon', value: '', type: REG_SZ, data: 'C:\Program Files\Notepad++\notepad++.exe,0', scope: allUsers}
+  - !registryValue: {path: 'HKCU\Software\Classes\Notepad++.txt\Shell\Edit\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"', scope: allUsers}
+  - !registryValue: {path: 'HKCU\Software\Classes\Notepad++.txt\Shell\Open\Command', value: '', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" "%1"', scope: allUsers}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Notepad', value: 'ShowStoreBanner', type: REG_DWORD, data: '0'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Notepad', value: 'fWrapAround', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt\OpenWithList', value: '', type: REG_NONE, data: ''}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.txt\OpenWithProgids', value: 'Notepad++.txt', type: REG_NONE, data: '', scope: allUsers}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\notepad.exe', value: 'Debugger', type: REG_SZ, data: '"C:\Program Files\Notepad++\notepad++.exe" -notepadStyleCmdline -z'}

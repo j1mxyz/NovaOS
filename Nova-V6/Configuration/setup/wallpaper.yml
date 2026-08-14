@@ -1,0 +1,6 @@
+---
+title: Wallpaper
+actions:
+  - !status: {status: 'Applying Wallpaper'}
+  - !powerShell: {command: '.\Wallpaper.ps1 -Mode Desktop -ImagePath $env:systemroot\Web\Wallpaper\Nova\nova.png', exeDir: true, runas: currentUserElevated}
+  - !powerShell: {command: '.\Wallpaper.ps1 -Mode LockScreen -ImagePath $env:systemroot\Web\Wallpaper\Nova\nova.png', exeDir: true, runas: currentUserElevated}

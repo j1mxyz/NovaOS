@@ -1,0 +1,67 @@
+---
+title: Cleanup
+actions:
+  - !status: {status: 'Cleaning up'}
+  - !service: {name: 'w32time', operation: start, errorAction: Log}
+  - !run:
+      exe: 'w32tm'
+      args: '/config /syncfromflags:manual /manualpeerlist:"0.pool.ntp.org 1.pool.ntp.org 2.pool.ntp.org 3.pool.ntp.org"'
+
+  - !run: {exe: 'w32tm', args: '/config /update'}
+  - !run: {exe: 'w32tm', args: '/resync'}
+  - !run: {exe: 'lodctr', args: '/r'}
+  - !run: {exe: 'winmgmt', args: '/resyncperf'}
+
+  - !service:
+      name: 'DoSvc'
+      operation: stop
+      errorAction: Log
+
+  - !powerShell:
+      command: |
+        if (Test-Path -LiteralPath $env:TEMP) {
+          Get-ChildItem -LiteralPath $env:TEMP -Force -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne 'AME' } |
+            Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+        }
+        $windowsTemp = Join-Path $env:windir 'Temp'
+        if (Test-Path -LiteralPath $windowsTemp) {
+          Get-ChildItem -LiteralPath $windowsTemp -Force -ErrorAction SilentlyContinue |
+            Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+        }
+      runas: currentUserElevated
+      wait: true
+
+  - !powerShell:
+      command: |
+        $cleanupPaths = @(
+          (Join-Path $env:windir 'SoftwareDistribution\DeliveryOptimization'),
+          (Join-Path $env:windir 'ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization'),
+          (Join-Path $env:ProgramData 'Microsoft\Network\Downloader'),
+          (Join-Path $env:ProgramData 'Microsoft\Windows\WER'),
+          (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\WER')
+        )
+        foreach ($cleanupPath in $cleanupPaths) {
+          if (-not (Test-Path -LiteralPath $cleanupPath)) { continue }
+          Get-ChildItem -LiteralPath $cleanupPath -Force -ErrorAction SilentlyContinue |
+            Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+        }
+      runas: currentUserElevated
+      wait: true
+
+  - !powerShell:
+      command: 'vssadmin.exe delete shadows /all /quiet | Out-Null; exit 0'
+      runas: currentUserElevated
+      wait: true
+
+  - !powerShell:
+      command: 'wevtutil.exe el | ForEach-Object { wevtutil.exe cl $_ 2>&1 | Out-Null }; exit 0'
+      runas: currentUserElevated
+      wait: true
+
+  - !status: {status: 'Starting Nova Snipping'}
+
+  - !run:
+      exe: '%ProgramFiles%\Nova\NovaSnipping.exe'
+      runas: currentUser
+      wait: false

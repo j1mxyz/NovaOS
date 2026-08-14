@@ -1,0 +1,211 @@
+---
+title: Appx
+actions:
+  - !status: {status: 'Removing AppX'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Dsh', value: 'AllowNewsAndInterests', type: REG_DWORD, data: '0'}
+  - !powerShell:
+    command: >-
+      $misc = Join-Path $env:WINDIR 'Misc';
+      New-Item -Path $misc -ItemType Directory -Force | Out-Null;
+      Get-AppxPackage -AllUsers |
+      Select-Object -ExpandProperty PackageFamilyName -Unique |
+      Out-File (Join-Path $misc 'oldpackages.txt')
+    runas: currentUserElevated
+    wait: true
+  - !taskKill: {name: 'msteams*'}
+  - !powerShell:
+    command: >-
+      Get-Process WidgetBoard,Widgets,WidgetService -ErrorAction SilentlyContinue |
+      Stop-Process -Force -ErrorAction SilentlyContinue;
+      $widgetPackages = @(
+        'MicrosoftWindows.Client.WebExperience',
+        'Microsoft.WidgetsPlatformRuntime'
+      );
+      foreach ($packageName in $widgetPackages) {
+        Get-AppxPackage -AllUsers -Name $packageName -ErrorAction SilentlyContinue |
+        ForEach-Object {
+          Remove-AppxPackage -Package $_.PackageFullName -AllUsers -ErrorAction SilentlyContinue
+        }
+      };
+      Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue |
+      Where-Object { $widgetPackages -contains $_.DisplayName } |
+      ForEach-Object {
+        Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue |
+        Out-Null
+      };
+      exit 0
+    runas: currentUserElevated
+    wait: true
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Communications', value: 'ConfigureChatAutoInstall', data: '0', type: REG_DWORD}
+  - !appx: {name: '*ContentDeliveryManager*', type: family}
+  - !appx: {name: '*CopilotNudges*', type: app}
+  - !appx: {name: '*CortanaUI*', type: app}
+  - !appx: {name: '*CortanaUIFullTrustApp*', type: app}
+  - !appx: {name: '*CrossDeviceResume*', type: app}
+  - !appx: {name: '*CrossDeviceResumeApp*', type: app}
+  - !appx: {name: '*DesktopSpotlight*', type: app}
+  - !appx: {name: '*DesktopStickerEditorCentennial*', type: app}
+  - !appx: {name: '*F46D4000-FD22-4DB4-AC8E-4E1DDDE828FE*', type: family}
+  - !appx: {name: '*FamilyValueProp*', type: app}
+  - !appx: {name: '*Filons*', type: family}
+  - !appx: {name: '*Global.AppListBackup*', type: app}
+  - !appx: {name: '*Global.BackupBanner*', type: app}
+  - !appx: {name: '*Global.DesktopStickerEditor*', type: app}
+  - !appx: {name: '*Global.DesktopVisual*', type: app}
+  - !appx: {name: '*Global.DragTray*', type: app}
+  - !appx: {name: '*Global.ExperienceExtensions*', type: app}
+  - !appx: {name: '*Global.FeatureDiscoverability*', type: app}
+  - !appx: {name: '*Global.LiveCaptionsDesktop*', type: app}
+  - !appx: {name: '*Global.LockCanvas*', type: app}
+  - !appx: {name: '*Global.MicrosoftGraphRecentItemsManager*', type: app}
+  - !appx: {name: '*Global.PersonaCardManager*', type: app}
+  - !appx: {name: '*Global.RulesEngine*', type: app}
+  - !appx: {name: '*Global.SpeechRecognizerExtension*', type: app}
+  - !appx: {name: '*Global.SpeechSynthesizerExtension*', type: app}
+  - !appx: {name: '*Global.ValueBanner*', type: app}
+  - !appx: {name: '*Global.VoiceAccessHost*', type: app}
+  - !appx: {name: '*Global.VoiceAccessPlugin*', type: app}
+  - !appx: {name: '*Global.WidgetDataModel*', type: app}
+  - !appx: {name: '*Global.WidgetPicker*', type: app}
+  - !appx: {name: '*Global.WidgetViewUWP*', type: app}
+  - !appx: {name: '*Global.WidgetViewWinUI3*', type: app}
+  - !appx: {name: '*Global.WindowsMigration*', type: app}
+  - !appx: {name: '*Global.WindowsPeopleExperience*', type: app}
+  - !appx: {name: '*Global.WsxPackManager*', type: app}
+  - !appx: {name: '*Global.wsw*', type: app}
+  - !appx: {name: '*InpApp*', type: family}
+  - !appx: {name: '*IrisService*', type: app}
+  - !appx: {name: '*Livtop*', type: family}
+  - !appx: {name: '*LogonWebHost*', type: app}
+  - !powerShell:
+      command: |
+        $computerSystem = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+        $enclosures = @(Get-CimInstance Win32_SystemEnclosure -ErrorAction SilentlyContinue)
+        $batteries = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+        $internalBatteryDevices = @(
+          Get-PnpDevice -Class Battery -ErrorAction SilentlyContinue |
+            Where-Object { $_.InstanceId -match '^ACPI\\' -or $_.FriendlyName -match 'Control Method Battery' }
+        )
+        $chassisTypes = @($enclosures | ForEach-Object { $_.ChassisTypes } | Where-Object { $null -ne $_ } | ForEach-Object { [int]$_ } | Sort-Object -Unique)
+        $portableChassisTypes = @(8, 9, 10, 11, 12, 14, 30, 31, 32)
+        $isPortableChassis = @($chassisTypes | Where-Object { $_ -in $portableChassisTypes }).Count -gt 0
+        $pcSystemType = if ($null -ne $computerSystem) { [int]$computerSystem.PCSystemType } else { 0 }
+        $isPortableSystemType = $pcSystemType -in @(2, 8)
+        $hasChassisClassification = @($chassisTypes | Where-Object { $_ -gt 2 }).Count -gt 0
+        $hasSystemTypeClassification = $pcSystemType -in @(1, 2, 3, 4, 5, 6, 7, 8)
+        $batteryFallback = (-not $hasChassisClassification) -and (-not $hasSystemTypeClassification) -and $batteries.Count -gt 0
+        $isLaptop = $isPortableChassis -or $isPortableSystemType -or ($internalBatteryDevices.Count -gt 0) -or $batteryFallback
+
+        if (-not $isLaptop) {
+          Get-AppxPackage -AllUsers -Name '*Microsoft.AsyncTextService*' -ErrorAction SilentlyContinue |
+            ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -AllUsers -ErrorAction SilentlyContinue }
+          Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like '*Microsoft.AsyncTextService*' -or $_.PackageName -like '*Microsoft.AsyncTextService*' } |
+            ForEach-Object { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue | Out-Null }
+        }
+      runas: currentUserElevated
+      wait: true
+  - !appx: {name: '*Microsoft.BioEnrollment*', type: family}
+  - !file: {path: '%windir%\SystemApps\Microsoft.BioEnrollment_cw5n1h2txyewy'}
+  - !appx: {name: '*Microsoft.ECApp*', type: family}
+  - !appx: {name: '*Microsoft.Windows.AssignedAccessLockApp*', type: family}
+  - !appx: {name: '*Microsoft.Windows.CallingShellApp*', type: family}
+  - !appx: {name: '*Microsoft.Windows.SecureAssessmentBrowser*', type: family}
+  - !appx: {name: '*MicrosoftWindows.Client.AIX*', type: family}
+  - !appx: {name: '*MicrosoftWindows.CrossDevice*', type: family}
+  - !appx: {name: '*MicrosoftWindows.LKG.DesktopSpotlight*', type: family}
+  - !appx: {name: '*MicrosoftWindows.LKG.IrisService*', type: family}
+  - !appx: {name: '*MicrosoftWindows.LKG.SpeechRuntime*', type: family}
+  - !appx: {name: '*NarratorQuickStart*', type: family}
+  - !appx: {name: '*NcsiUwpApp*', type: family}
+  - !appx: {name: '*PackageMetadata*', type: app}
+  - !appx: {name: '*ParentalControls*', type: family}
+  - !appx: {name: '*Speion*', type: family}
+  - !appx: {name: '*VisualAssist*', type: app}
+  - !appx: {name: '*Voiess*', type: family}
+  - !appx: {name: '*Windows.CBSPreview*', type: family}
+  - !file: {path: '%windir%\SystemApps\Windows.CBSPreview_cw5n1h2txyewy'}
+  - !appx: {name: '*WindowsBackup*', type: app}
+  - !appx: {name: '*XGpuEjectDialog*', type: family}
+  - !appx: {name: '*c5e2524a-ea46-4f67-841f-6a9465d9d515*', type: family}
+  - !appx: {name: 'Clipchamp.Clipchamp*', type: family}
+  - !appx: {name: 'Disney.37853FC22B2CE*', type: family}
+  - !appx: {name: 'MSTeams*', type: family}
+  - !appx: {name: 'Microsoft.*MicrosoftWindows.Client.AIX*', type: family}
+  - !appx: {name: 'Microsoft.549981C3F5F10*', type: family}
+  - !appx: {name: 'Microsoft.ApplicationCompatibilityEnhancements*', type: family}
+  - !appx: {name: 'Microsoft.BingNews*', type: family}
+  - !appx: {name: 'Microsoft.BingSearch*', type: family}
+  - !appx: {name: 'Microsoft.BingWeather*', type: family}
+  - !appx: {name: 'Microsoft.GetHelp*', type: family}
+  - !appx: {name: 'Microsoft.Getstarted*', type: family}
+  - !appx: {name: 'Microsoft.Microsoft3DViewer*', type: family}
+  - !appx: {name: 'Microsoft.MicrosoftOfficeHub*', type: family}
+  - !appx: {name: 'Microsoft.MicrosoftSolitaireCollection*', type: family}
+  - !appx: {name: 'Microsoft.MicrosoftStickyNotes*', type: family}
+  - !appx: {name: 'Microsoft.MixedReality.Portal*', type: family}
+  - !appx: {name: 'Microsoft.Office.OneNote*', type: family}
+  - !appx: {name: 'Microsoft.OutlookForWindows*', type: family}
+  - !appx: {name: 'Microsoft.People*', type: family}
+  - !appx: {name: 'Microsoft.PowerAutomateDesktop*', type: family}
+  - !appx: {name: 'Microsoft.SkypeApp*', type: family}
+  - !appx: {name: 'Microsoft.Todos*', type: family}
+  - !appx: {name: 'Microsoft.Windows.AugLoop.CBS*', type: family}
+  - !appx: {name: 'Microsoft.Windows.DevHome*', type: family}
+  - !appx: {name: 'Microsoft.WindowsAlarms*', type: family}
+  - !appx: {name: 'Microsoft.WindowsFeedbackHub*', type: family}
+  - !appx: {name: 'Microsoft.WindowsMaps*', type: family}
+  - !taskKill: {name: 'Notepad'}
+  - !appx: {name: 'Microsoft.WindowsNotepad*', type: family, verboseOutput: true}
+  - !appx: {name: 'Microsoft.WindowsSoundRecorder*', type: family}
+  - !appx: {name: '*ScreenSketch*', type: family}
+  - !appx: {name: '*SnippingTool*', type: family}
+  - !file: {path: '%windir%\System32\SnippingTool.exe'}
+  - !file: {path: '%windir%\SysWOW64\SnippingTool.exe'}
+  - !taskKill: {name: 'WindowsTerminal'}
+  - !taskKill: {name: 'OpenConsole'}
+  - !taskKill: {name: 'wt'}
+  - !appx: {name: 'Microsoft.WindowsTerminal*', type: family}
+  - !appx: {name: 'MicrosoftCorporationII.MicrosoftFamily*', type: family}
+  - !appx: {name: 'MicrosoftCorporationII.QuickAssist*', type: family}
+  - !appx: {name: 'MicrosoftTeams*', type: family}
+  - !appx: {name: 'MicrosoftWindows.Client.CoreAI*', type: family}
+  - !appx: {name: 'MicrosoftWindows.LKG.AccountsService*', type: family}
+  - !appx: {name: 'MicrosoftWindows.LKG.RulesEngine*', type: family}
+  - !appx: {name: 'MicrosoftWindows.UndockedDevKit*', type: family}
+  - !appx: {name: 'OutlookForWindows*', type: family}
+  - !appx: {name: 'SpotifyAB.SpotifyMusic*', type: family}
+  - !appx: {name: 'microsoft.windowscommunicationsapps*', type: family}
+  - !powerShell:
+    command: >-
+      Get-AppxPackage -AllUsers -Name Microsoft.YourPhone* -ErrorAction SilentlyContinue |
+      ForEach-Object {
+        Remove-AppxPackage -Package $_.PackageFullName -AllUsers -ErrorAction SilentlyContinue
+      };
+      Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue |
+      Where-Object { $_.DisplayName -eq 'Microsoft.YourPhone' } |
+      ForEach-Object {
+        Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction SilentlyContinue |
+        Out-Null
+      };
+      exit 0
+    runas: currentUserElevated
+    wait: true
+  - !powerShell:
+    command: >-
+      $a = Join-Path $env:WINDIR 'Misc\oldpackages.txt';
+      $remaining = Get-AppxPackage -AllUsers |
+      Select-Object -ExpandProperty PackageFamilyName -Unique;
+      Compare-Object -ReferenceObject (Get-Content $a) -DifferenceObject $remaining |
+      Where-Object SideIndicator -eq '<=' |
+      ForEach-Object {
+        New-Item -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Deprovisioned' -Name $_.InputObject -Force | Out-Null
+      };
+      Remove-Item $a -Force -ErrorAction SilentlyContinue
+    runas: currentUserElevated
+    wait: true
+  - !appx: {operation: clearCache, name: '*MicrosoftWindows.Client.CBS*'}
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.StartMenuExperienceHost*'}
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.Search*'}
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.TCUI*'}
+  - !appx: {operation: clearCache, name: '*Microsoft.Windows.SecHealthUI*'}

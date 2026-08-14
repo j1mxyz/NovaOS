@@ -1,0 +1,72 @@
+---
+title: Software
+actions:
+  - !status: {status: 'Installing Software'}
+  - !status: {status: 'Installing Visual C++ Redistributable Runtimes'}
+  - !download: {url: 'https://aka.ms/vc14/vc_redist.x64.exe', destination: '%temp%\vc_redist.x64.exe', overwrite: true}
+  - !download: {url: 'https://aka.ms/vc14/vc_redist.x86.exe', destination: '%temp%\vc_redist.x86.exe', overwrite: true}
+  - !cmd: {command: '"%temp%\vc_redist.x64.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+  - !cmd: {command: '"%temp%\vc_redist.x86.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Installing .NET 6 Desktop Runtime'}
+  - !download: {url: 'https://aka.ms/dotnet/6.0/windowsdesktop-runtime-win-x64.exe', destination: '%temp%\dotnet6_desktop_x64.exe', overwrite: true}
+  - !download: {url: 'https://aka.ms/dotnet/6.0/windowsdesktop-runtime-win-x86.exe', destination: '%temp%\dotnet6_desktop_x86.exe', overwrite: true}
+  - !cmd: {command: '"%temp%\dotnet6_desktop_x64.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+  - !cmd: {command: '"%temp%\dotnet6_desktop_x86.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Installing .NET 8 Desktop Runtime'}
+  - !download: {url: 'https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe', destination: '%temp%\dotnet8_desktop_x64.exe', overwrite: true}
+  - !download: {url: 'https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x86.exe', destination: '%temp%\dotnet8_desktop_x86.exe', overwrite: true}
+  - !cmd: {command: '"%temp%\dotnet8_desktop_x64.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+  - !cmd: {command: '"%temp%\dotnet8_desktop_x86.exe" /install /quiet /norestart', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Installing Legacy DirectX Runtimes'}
+  - !download:
+      url: 'https://download.microsoft.com/download/1/7/1/1718CCC4-6315-4D8E-9543-8E28A4E18C4C/dxwebsetup.exe'
+      destination: '%temp%\dxwebsetup.exe'
+      overwrite: true
+  - !cmd: {command: '"%temp%\dxwebsetup.exe" /Q', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'del /F /Q "%temp%\dxwebsetup.exe"', wait: true}
+
+  - !status: {status: 'Installing 7-Zip'}
+  - !download: {url: 'https://www.7-zip.org/a/7z2602-x64.exe', destination: '%temp%\7Zip.exe', overwrite: true}
+  - !cmd: {command: '"%temp%\7Zip.exe" /S', runas: currentUserElevated, wait: true}
+
+  - !status: {status: 'Installing Notepad++'}
+  - !download: {url: 'https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.3/npp.8.9.3.Installer.x64.exe', destination: '%temp%\NotepadPlusPlus.exe', overwrite: true}
+  - !powerShell:
+      command: >-
+        $ErrorActionPreference = 'Stop';
+        $installer = Join-Path $env:TEMP 'NotepadPlusPlus.exe';
+        $expectedHash = '8DB87A458551371E911BEA5243840C783B5E7D41B7F867A2A6F74971881FB1E4';
+        try {
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $expectedHash) { throw 'Notepad++ installer hash mismatch.' };
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer;
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike '*NOTEPAD++*') { throw 'Notepad++ installer signature validation failed.' };
+          $process = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru;
+          if ($process.ExitCode -notin @(0, 3010)) { throw "Notepad++ installer exited with code $($process.ExitCode)." };
+          if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Notepad++\notepad++.exe'))) { throw 'Notepad++ was not installed.' }
+        } finally {
+          Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+        }
+      runas: currentUserElevated
+      wait: true
+      handleExitCodes: {'!0': halt}
+  - !powerShell:
+      command: >-
+        $ErrorActionPreference = 'Stop';
+        $configDirectory = Join-Path $env:APPDATA 'Notepad++';
+        New-Item -Path $configDirectory -ItemType Directory -Force | Out-Null;
+        Copy-Item -LiteralPath '.\NotepadPlusPlusConfig.xml' -Destination (Join-Path $configDirectory 'config.xml') -Force
+      exeDir: true
+      runas: currentUser
+      wait: true
+      handleExitCodes: {'!0': halt}
+
+  - !status: {status: 'Installing StartAllBack'}
+  - !download: {url: 'https://www.startallback.com/download.php', destination: '%temp%\StartAllBack.exe', overwrite: true}
+  - !cmd: {command: '"%temp%\StartAllBack.exe" /install /silent /allusers', runas: currentUserElevated, wait: true}
+  - !cmd: {command: 'reg import "C:\Windows\Misc\StartAllBack.reg" >nul 2>&1', runas: currentUser, wait: true}
+
+tasks:
+  - software\7zip.yml

@@ -1,0 +1,93 @@
+---
+title: OneDrive
+actions:
+  - !status: {status: 'Removing OneDrive'}
+
+  - !taskKill: {name: 'OneDrive'}
+  - !taskKill: {name: 'FileCoAuth'}
+  - !taskKill: {name: 'explorer', errorAction: Ignore}
+
+  - !powerShell:
+      command: |
+        $setupCandidates = @(
+          (Join-Path $env:SystemRoot 'System32\OneDriveSetup.exe'),
+          (Join-Path $env:SystemRoot 'SysWOW64\OneDriveSetup.exe'),
+          (Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDriveSetup.exe')
+        )
+        $setups = @($setupCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -Unique)
+        if ($setups.Count -eq 0) {
+          Write-Output 'OneDriveSetup.exe is not present; skipping uninstall.'
+          exit 0
+        }
+        $success = $false
+        $lastExitCode = 1
+        foreach ($setup in $setups) {
+          if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { continue }
+          try {
+            $process = Start-Process -FilePath $setup -ArgumentList '/uninstall' -Wait -PassThru -ErrorAction Stop
+            $lastExitCode = $process.ExitCode
+            if ($process.ExitCode -in @(0, 1641, 3010)) { $success = $true }
+          } catch {
+            $lastExitCode = 1
+          }
+        }
+        if (-not $success) { exit $lastExitCode }
+      runas: currentUserElevated
+      wait: true
+
+  - !powerShell:
+      command: |
+        $tasks = @(Get-ScheduledTask -TaskPath '\' -TaskName 'OneDrive*' -ErrorAction SilentlyContinue)
+        if ($tasks.Count -gt 0) {
+          $tasks | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue
+        }
+        exit 0
+      runas: currentUserElevated
+      wait: true
+
+  - !file: {path: '%ProgramData%\Microsoft OneDrive'}
+  - !file: {path: '%LocalAppData%\Microsoft\OneDrive'}
+  - !file: {path: '%LocalAppData%\OneDrive'}
+  - !file: {path: '%SystemDrive%\OneDriveTemp'}
+  - !file: {path: '%AppData%\Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'}
+  - !file: {path: '%SystemRoot%\System32\OneDriveSetup.exe'}
+  - !file: {path: '%SystemRoot%\SysWOW64\OneDriveSetup.exe'}
+
+  - !powerShell:
+      command: |
+        $path = Join-Path $env:USERPROFILE 'OneDrive'
+        if ((Test-Path -LiteralPath $path) -and
+            -not (Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+          Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        }
+        exit 0
+      runas: currentUserElevated
+      wait: true
+
+  - !registryKey: {path: 'HKCU\Software\Microsoft\OneDrive'}
+  - !registryKey: {path: 'HKCU\Software\WOW6432Node\Microsoft\OneDrive'}
+  - !registryKey: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StorageProvider\OneDrive'}
+  - !registryKey: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', operation: delete}
+
+  - !registryValue: {path: 'HKCU\Environment', value: 'OneDrive', operation: 'delete'}
+  - !registryValue: {path: 'HKCU\Software\RegisteredApplications', value: 'OneDrive', operation: 'delete'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run\AutorunsDisabled', value: 'OneDrive', operation: 'delete'}
+
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\OneDrive'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Policies\Microsoft\Windows\OneDrive'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\BannerStore'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\BannerStore'}
+
+  - !registryValue:
+      path: 'HKLM\Software\Policies\Microsoft\Windows\OneDrive'
+      value: 'DisableFileSyncNGSC'
+      type: REG_DWORD
+      data: '1'
+
+  - !registryValue:
+      path: 'HKLM\SOFTWARE\Microsoft\OneDrive'
+      value: 'PreventNetworkTrafficPreUserSignIn'
+      type: REG_DWORD
+      data: '1'
+
+  - !run: {exe: 'explorer.exe', runas: currentUser, wait: false}
